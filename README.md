@@ -1,36 +1,67 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Real-time Location Map
 
-## Getting Started
+A Next.js app that shows every active visitor on a shared map. Open the deployed link on multiple phones or laptops, allow location access, and everyone sees each other in near real time.
 
-First, run the development server:
+## How it works
+
+1. Each browser generates an anonymous ID and asks for your name.
+2. After you allow location access, the app sends periodic heartbeats to the API.
+3. Active locations are stored in Upstash Redis with a short TTL.
+4. Every few seconds, all clients fetch the list of active users and render them on a Leaflet map.
+
+You always see yourself (green marker) and everyone else (blue markers).
+
+## Local development
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+For local testing without Redis, the app uses an in-memory store in development only. That works on one machine, but not across multiple devices.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+To test across devices locally, connect Upstash Redis (see below).
 
-## Learn More
+## Deploy to Vercel
 
-To learn more about Next.js, take a look at the following resources:
+### 1. Push this repo to GitHub
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### 2. Import the project in Vercel
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Create a new Vercel project from the repository.
 
-## Deploy on Vercel
+### 3. Add Upstash Redis
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Production requires shared storage because Vercel functions are stateless.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. In the Vercel project, open **Storage** or **Integrations**.
+2. Add **Upstash Redis**.
+3. Vercel will inject:
+   - `UPSTASH_REDIS_REST_URL`
+   - `UPSTASH_REDIS_REST_TOKEN`
+
+Redeploy after adding the database.
+
+### 4. Share the URL
+
+Send the Vercel link to anyone you want on the map. Each person must:
+
+1. Open the link (HTTPS is required for geolocation).
+2. Enter a name.
+3. Allow location access in the browser.
+
+Locations disappear about 90 seconds after someone closes the tab or stops sending heartbeats.
+
+## Privacy notes
+
+- Anyone with the link can see active users on the map.
+- There is no account system; IDs are random browser IDs.
+- Only share the URL with people you trust.
+
+## Tech stack
+
+- Next.js App Router
+- Leaflet + OpenStreetMap tiles
+- Upstash Redis for active location storage
